@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="urn:test:datetime"
+            targetNamespace="urn:test:datetime"
+            elementFormDefault="qualified">
+
+    <xsd:complexType name="DateTimeType">
+        <xsd:choice>
+            <xsd:element name="DateTimeString">
+                <xsd:complexType>
+                    <xsd:simpleContent>
+                        <xsd:extension base="xsd:string">
+                            <xsd:attribute name="format" type="xsd:string"/>
+                            <xsd:attribute name="schemeID" type="xsd:token" fixed="test"/>
+                        </xsd:extension>
+                    </xsd:simpleContent>
+                </xsd:complexType>
+            </xsd:element>
+            <xsd:element name="DateTime" type="xsd:dateTime"/>
+        </xsd:choice>
+    </xsd:complexType>
+
+    <xsd:complexType name="InvoiceType">
+        <xsd:sequence>
+            <xsd:element name="IssueDateTime" type="tns:DateTimeType"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:element name="invoice" type="tns:InvoiceType"/>
+</xsd:schema>

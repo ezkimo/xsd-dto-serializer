@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="http://example.com/ns/m3/core"
+            targetNamespace="http://example.com/ns/m3/core"
+            elementFormDefault="qualified">
+
+    <xsd:complexType name="CT_Reachable">
+        <xsd:annotation>
+            <xsd:documentation xml:lang="de">Durch einen Root erreichbar.</xsd:documentation>
+        </xsd:annotation>
+        <xsd:sequence>
+            <xsd:element name="Name" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+        </xsd:sequence>
+        <xsd:attribute name="lang" type="xsd:string"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="CT_Orphan">
+        <xsd:sequence>
+            <xsd:element name="Lost" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:simpleType name="ST_OrphanCode">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="x"/>
+            <xsd:enumeration value="y"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:complexType name="CT_Thing">
+        <xsd:sequence>
+            <xsd:element name="Value" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:element name="reachable" type="tns:CT_Reachable"/>
+
+    <xsd:element name="anonymous">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Inner" type="tns:CT_Reachable" minOccurs="1" maxOccurs="1"/>
+                <xsd:element name="Flag" type="xsd:boolean" minOccurs="0" maxOccurs="1"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+    <xsd:element name="thing" type="tns:CT_Thing"/>
+
+</xsd:schema>

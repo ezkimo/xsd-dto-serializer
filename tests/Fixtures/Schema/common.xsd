@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="http://example.com/ns/common"
+            targetNamespace="http://example.com/ns/common"
+            elementFormDefault="qualified">
+
+    <xsd:simpleType name="ST_Color">
+        <xsd:annotation>
+            <xsd:documentation xml:lang="de">Ampelfarbe.</xsd:documentation>
+        </xsd:annotation>
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="0">
+                <xsd:annotation>
+                    <xsd:documentation xml:lang="de">Rot</xsd:documentation>
+                </xsd:annotation>
+            </xsd:enumeration>
+            <xsd:enumeration value="1">
+                <xsd:annotation>
+                    <xsd:documentation xml:lang="de">Gelb</xsd:documentation>
+                </xsd:annotation>
+            </xsd:enumeration>
+            <xsd:enumeration value="2">
+                <xsd:annotation>
+                    <xsd:documentation xml:lang="de">Gruen</xsd:documentation>
+                </xsd:annotation>
+            </xsd:enumeration>
+            <xsd:enumeration value="AUTO">
+                <xsd:annotation>
+                    <xsd:documentation xml:lang="de">Automatisch</xsd:documentation>
+                </xsd:annotation>
+            </xsd:enumeration>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="ST_Code">
+        <xsd:restriction base="xsd:string">
+            <xsd:pattern value="[A-Z]{2}"/>
+            <xsd:minLength value="2"/>
+            <xsd:maxLength value="2"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:complexType name="CT_Base">
+        <xsd:annotation>
+            <xsd:documentation xml:lang="de">Basis-Datentyp.</xsd:documentation>
+        </xsd:annotation>
+        <xsd:sequence>
+            <xsd:element name="Id" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="CT_Derived">
+        <xsd:complexContent>
+            <xsd:extension base="tns:CT_Base">
+                <xsd:sequence>
+                    <xsd:element name="Color" type="tns:ST_Color" minOccurs="1" maxOccurs="1"/>
+                    <xsd:element name="Code" type="tns:ST_Code" minOccurs="0" maxOccurs="unbounded"/>
+                    <xsd:element name="Note" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+                    <xsd:element name="Count" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+                </xsd:sequence>
+            </xsd:extension>
+        </xsd:complexContent>
+    </xsd:complexType>
+
+    <xsd:complexType name="CT_Label">
+        <xsd:simpleContent>
+            <xsd:extension base="xsd:string"/>
+        </xsd:simpleContent>
+    </xsd:complexType>
+
+    <xsd:element name="derived" type="tns:CT_Derived"/>
+
+    <xsd:element name="createThing">
+        <xsd:complexType>
+            <xsd:sequence>
+                <xsd:element name="Request" type="tns:CT_Derived" minOccurs="1" maxOccurs="1"/>
+                <xsd:element name="Label" type="tns:CT_Label" minOccurs="0" maxOccurs="1"/>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+</xsd:schema>

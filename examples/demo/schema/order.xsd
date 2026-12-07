@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:order="http://example.com/ns/order"
+    targetNamespace="http://example.com/ns/order"
+    elementFormDefault="qualified"
+    attributeFormDefault="unqualified"
+>
+    <xs:element name="order" type="order:CT_Order"/>
+
+    <xs:complexType name="CT_Document">
+        <xs:sequence>
+            <xs:element name="CreatedAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CT_Order">
+        <xs:complexContent>
+            <xs:extension base="order:CT_Document">
+                <xs:sequence>
+                    <xs:element name="Number" type="order:ST_Code"/>
+                    <xs:element name="Status" type="order:ST_Status"/>
+                    <xs:element name="Line" type="order:CT_Line" maxOccurs="unbounded"/>
+                    <xs:element name="Note" type="xs:string" minOccurs="0"/>
+                    <xs:element name="Payment" type="order:CT_Payment" minOccurs="0"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="CT_Payment">
+        <xs:choice>
+            <xs:element name="Card" type="xs:string"/>
+            <xs:element name="Invoice" type="xs:string"/>
+        </xs:choice>
+    </xs:complexType>
+
+    <xs:complexType name="CT_Line">
+        <xs:sequence>
+            <xs:element name="Sku" type="xs:string"/>
+            <xs:element name="Quantity" type="xs:positiveInteger"/>
+            <xs:element name="Price" type="xs:decimal"/>
+        </xs:sequence>
+        <xs:attribute name="currency" type="order:ST_Currency" use="required"/>
+    </xs:complexType>
+
+    <xs:simpleType name="ST_Code">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="32"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ST_Currency">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="3"/>
+            <xs:maxLength value="3"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ST_Status">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="draft"/>
+            <xs:enumeration value="confirmed"/>
+            <xs:enumeration value="cancelled"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+</xs:schema>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="urn:test:facetsample"
+            targetNamespace="urn:test:facetsample"
+            elementFormDefault="qualified">
+
+    <xsd:simpleType name="CodeType">
+        <xsd:restriction base="xsd:string">
+            <xsd:pattern value="[A-Z]{3}"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="ShortTextType">
+        <xsd:restriction base="xsd:string">
+            <xsd:minLength value="2"/>
+            <xsd:maxLength value="4"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="QuantityType">
+        <xsd:restriction base="xsd:int">
+            <xsd:minInclusive value="10"/>
+            <xsd:maxInclusive value="20"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="PriceType">
+        <xsd:restriction base="xsd:decimal">
+            <xsd:minExclusive value="1.5"/>
+            <xsd:maxInclusive value="2.5"/>
+            <xsd:fractionDigits value="2"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="StatusType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="active"/>
+            <xsd:enumeration value="inactive"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:complexType name="FacetDocumentType">
+        <xsd:sequence>
+            <xsd:element name="Code" type="tns:CodeType"/>
+            <xsd:element name="Text" type="tns:ShortTextType"/>
+            <xsd:element name="Quantity" type="tns:QuantityType"/>
+            <xsd:element name="Price" type="tns:PriceType"/>
+            <xsd:element name="Status" type="tns:StatusType"/>
+            <xsd:element name="Flag" type="xsd:boolean" fixed="true"/>
+        </xsd:sequence>
+        <xsd:attribute name="Version" type="xsd:string" use="required" fixed="1.0"/>
+    </xsd:complexType>
+
+    <xsd:element name="facetDocument" type="tns:FacetDocumentType"/>
+</xsd:schema>

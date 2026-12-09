@@ -36,6 +36,7 @@ final class GenerateCommand
         $outputDir = null;
         $strict = null;
         $reportPath = null;
+        $validate = null;
         $sources = [];
 
         for ($i = 0; $i < count($args); $i++) {
@@ -81,6 +82,16 @@ final class GenerateCommand
                 continue;
             }
 
+            if ($arg === '--validate') {
+                $validate = true;
+                continue;
+            }
+
+            if ($arg === '--no-validate') {
+                $validate = false;
+                continue;
+            }
+
             if ($arg === '--source' || $arg === '--sources') {
                 $sources[] = $args[++$i] ?? '';
                 continue;
@@ -107,6 +118,10 @@ final class GenerateCommand
 
             if ($reportPath !== null) {
                 $overrides['reportPath'] = $reportPath;
+            }
+
+            if ($validate !== null) {
+                $overrides['validate'] = $validate;
             }
 
             if ($sources !== []) {
@@ -139,6 +154,8 @@ final class GenerateCommand
         echo "  -o, --output <dir>     Output directory\n";
         echo "      --report <file>    Write diagnostics report JSON\n";
         echo "      --strict           Fail on warnings\n";
+        echo "      --validate         Validate sample XML against the source XSD\n";
+        echo "      --no-validate      Disable XML validation (overrides config)\n";
         echo "      --source <pattern> XSD source pattern (can be repeated)\n";
     }
 }

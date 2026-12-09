@@ -38,6 +38,7 @@ final readonly class GenerationConfig
         public ?string $reportPath = null,
         public string $namespaceUriBase = '',
         public string $schemaSetName = 'XSD schema set',
+        public bool $validate = false,
     ) {
     }
 
@@ -65,6 +66,7 @@ final readonly class GenerationConfig
             reportPath: isset($data['reportPath']) && $data['reportPath'] !== '' ? (string) $data['reportPath'] : null,
             namespaceUriBase: (string) ($data['namespaceUriBase'] ?? ''),
             schemaSetName: (string) ($data['schemaSetName'] ?? 'XSD schema set'),
+            validate: (bool) ($data['validate'] ?? false),
         );
     }
 
@@ -90,6 +92,7 @@ final readonly class GenerationConfig
             'reportPath' => $this->reportPath,
             'namespaceUriBase' => $this->namespaceUriBase,
             'schemaSetName' => $this->schemaSetName,
+            'validate' => $this->validate,
         ];
     }
 

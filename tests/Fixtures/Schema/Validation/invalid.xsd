@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="urn:test:invalidsample"
+            targetNamespace="urn:test:invalidsample"
+            elementFormDefault="qualified"
+            attributeFormDefault="qualified">
+
+    <!--
+        Qualified attributes are not represented by the generated DTO metadata yet.
+        The sample serializer therefore emits an unqualified Code attribute, which is
+        schema-invalid. Validation must surface this as a real failure.
+    -->
+    <xsd:complexType name="QualifiedAttributeDocumentType">
+        <xsd:sequence>
+            <xsd:element name="Name" type="xsd:string"/>
+        </xsd:sequence>
+        <xsd:attribute name="Code" type="xsd:string" use="required"/>
+    </xsd:complexType>
+
+    <xsd:element name="qualifiedAttributeDocument" type="tns:QualifiedAttributeDocumentType"/>
+</xsd:schema>

@@ -13,6 +13,7 @@ use MMNewmedia\XsdDtoSerializer\SchemaModel\ComplexTypeDefinition;
 use MMNewmedia\XsdDtoSerializer\SchemaModel\SimpleTypeDefinition;
 use MMNewmedia\XsdDtoSerializer\Pass\ReachabilityResult;
 use MMNewmedia\XsdDtoSerializer\Schema\SchemaSet;
+use MMNewmedia\XsdDtoSerializer\Validation\ValidationReport;
 use RuntimeException;
 
 final class ReportBuilder
@@ -32,7 +33,7 @@ final class ReportBuilder
      * @param list<string> $writtenPaths
      * @return array<string, mixed>
      */
-    public function build(array $files, array $writtenPaths): array
+    public function build(array $files, array $writtenPaths, ?ValidationReport $validation = null): array
     {
         $complexTypes = 0;
         $simpleTypes = 0;
@@ -87,7 +88,7 @@ final class ReportBuilder
             ];
         }
 
-        return [
+        $report = [
             'generator' => [
                 'name' => 'mmnewmedia/xsd-dto-serializer',
                 'schemaSet' => $this->config->schemaSetName,
@@ -118,6 +119,12 @@ final class ReportBuilder
             'roots' => $rootEntries,
             'files' => $fileEntries,
         ];
+
+        if ($validation !== null) {
+            $report['validation'] = $validation->toArray();
+        }
+
+        return $report;
     }
 
     /**

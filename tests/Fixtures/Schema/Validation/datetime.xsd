@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="urn:test:datetimesample"
+            targetNamespace="urn:test:datetimesample"
+            elementFormDefault="qualified">
+
+    <!-- Regression coverage for the dto-xml-serializer date/time fix (issue #47). -->
+    <xsd:complexType name="DateTimeDocumentType">
+        <xsd:sequence>
+            <xsd:element name="CreatedAt" type="xsd:dateTime"/>
+            <xsd:element name="DueOn" type="xsd:date"/>
+        </xsd:sequence>
+        <xsd:attribute name="RecordedAt" type="xsd:dateTime" use="required"/>
+    </xsd:complexType>
+
+    <xsd:element name="dateTimeDocument" type="tns:DateTimeDocumentType"/>
+</xsd:schema>

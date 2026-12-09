@@ -30,6 +30,7 @@ final class GenerationConfigTest extends TestCase
         self::assertFalse($config->strict);
         self::assertSame('', $config->namespaceUriBase);
         self::assertSame('XSD schema set', $config->schemaSetName);
+        self::assertFalse($config->validate);
         self::assertSame([], $config->validate());
     }
 
@@ -43,12 +44,14 @@ final class GenerationConfigTest extends TestCase
             'prefixMap' => ['http://example.com/ns' => 'EX'],
             'folderMap' => ['http://example.com/ns' => 'Example'],
             'strict' => true,
+            'validate' => true,
         ]);
 
         $copy = GenerationConfig::fromArray($config->toArray());
 
         self::assertSame($config->toArray(), $copy->toArray());
         self::assertSame('Custom\\Model', $copy->modelNamespace);
+        self::assertTrue($copy->validate);
     }
 
     public function testWithOverridesKeepsUnsetValues(): void

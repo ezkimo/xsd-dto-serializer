@@ -15,9 +15,11 @@ Generated DTOs are therefore **XML-writable and JSON-round-trippable** for the s
 constructs the generator supports.
 
 The generator is schema-set agnostic: it contains no built-in vendor namespaces, type
-prefixes, example schemas or definition-provider dependencies. It does not validate the
-resulting XML against the source XSD or execute Schematron rules; run those checks
-separately when conformance matters.
+prefixes, example schemas or definition-provider dependencies. It can optionally run a
+generate-time XML validation self-check (`validate: true` / `--validate`), which builds
+minimal sample DTOs, serializes them with `XmlDtoSerializer`, and validates the result
+against the source XSD. It does not execute Schematron rules; run those checks separately
+when conformance matters.
 
 ## Requirements
 
@@ -86,8 +88,11 @@ Types: 80 (44 complex, 30 simple, 6 simple-content); enums: 18; roots: 15.
 Generated 101 file(s) in 9 folder(s).
 Output: /path/to/build/model
 Diagnostics: 0 error(s), 0 warning(s), 0 info.
+Validation: 15 checked, 15 valid, 0 invalid, 0 error(s), 0 skipped.
 Report: /path/to/build/model-report.json
 ```
+
+The `Validation:` line is printed only when `validate` is enabled.
 
 ### Autoloading generated code
 
@@ -135,6 +140,8 @@ Options for generate:
   -o, --output <dir>     Output directory
       --report <file>    Write diagnostics report JSON
       --strict           Fail on warnings
+      --validate         Validate sample XML against the source XSD
+      --no-validate      Disable validation even if enabled in config
       --source <pattern> XSD source pattern (can be repeated)
 ```
 
@@ -146,7 +153,7 @@ Exit codes:
 | Code | Meaning |
 | --- | --- |
 | `0` | Generation succeeded |
-| `1` | Generation failed, or warnings occurred in strict mode |
+| `1` | Generation failed, XML validation failed, or warnings occurred in strict mode |
 | `2` | Invalid CLI usage or invalid configuration |
 
 The generator writes or overwrites files. It does **not** delete stale files from a previous
@@ -166,6 +173,40 @@ $config = new GenerationConfig(
 
 $exitCode = (new Generator($config))->run();
 ```
+
+Set `validate: true` in the configuration or pass `--validate` to run the validation
+self-check described below.
+
+### Programmatic validation
+
+The validation primitives are public and can be reused independently of generation:
+
+```php
+use MMNewmedia\Serializer\XmlDtoSerializer;
+use MMNewmedia\XsdDtoSerializer\Validation\DtoXmlValidator;
+use MMNewmedia\XsdDtoSerializer\Validation\XmlSchemaValidator;
+
+// Validate an XML string against a schema file.
+$result = (new XmlSchemaValidator())->validate($xml, __DIR__ . '/schema/order.xsd');
+
+// Or serialize a generated DTO first. Configure the serializer the same way as
+// the application normally does, including the generated namespaces enum.
+$serializer = new XmlDtoSerializer();
+$serializer->setNamespaces(App\Dto\Namespaces::class);
+$serializer->setUsePropertyNamespaces(true);
+
+$result = (new DtoXmlValidator($serializer))->validate($order, __DIR__ . '/schema/order.xsd');
+
+if (!$result->valid) {
+    foreach ($result->messages() as $message) {
+        echo $message, PHP_EOL;
+    }
+}
+```
+
+`ValidationResult` exposes `valid`, `issues` (with line and column where available),
+`messages()`, and the serialized `xml`. `DtoXmlValidator` does not catch serializer
+exceptions; callers that treat those as validation failures should catch them.
 
 ## Configuration
 
@@ -189,6 +230,7 @@ A configuration file may return either an array or a `GenerationConfig` instance
 | `reportPath` | `?string` | `null` | Write a JSON report to this path. |
 | `namespaceUriBase` | `string` | `''` | Optional URI prefix used to derive namespace cases and folders from the URI suffix. When empty, the URI path or URN suffix is used. |
 | `schemaSetName` | `string` | `XSD schema set` | Label stored in the report. |
+| `validate` | `bool` | `false` | Enable generate-time XML validation of generated root DTOs against the source XSD. |
 
 The defaults deliberately contain no schema-set or vendor assumptions. Configure
 `namespaceUriBase`, `prefixMap`, `folderMap` and `stripTypePrefixes` for the schema set you
@@ -216,6 +258,32 @@ could also end in `_ORDER`; otherwise two namespaces can collapse to the same XM
 | `materialize-when-used` | Abstract XSD complex types stay abstract unless they are used directly as an element type; then a concrete materialized class is generated. |
 | `materialize-all` | Every abstract complex type is materialized when emitted. |
 | `preserve` | Abstract complex types remain abstract. |
+
+### XML validation
+
+Set `validate: true` in the configuration or pass `--validate` to enable the
+generate-time self-check. `--no-validate` disables it for a single run, even when the
+configuration enables it.
+
+After the generated files have been written, the generator:
+
+1. builds a minimal sample DTO for every selected root element,
+2. serializes the sample with `XmlDtoSerializer`,
+3. validates the resulting XML against the source XSD document that declares the global
+   element.
+
+Sample values honor fixed values, defaults, enumerations, and the supported numeric and
+string facets. Validation runs only when generation produced no errors and at least one
+file was written. A schema-invalid sample is a real error (`validation-invalid`), and the
+run exits with code `1`; serialization failures are reported as `validation-error`.
+
+Some roots cannot be sampled reliably. Simple and simple-content roots, abstract roots,
+roots that need a concrete subtype that cannot be materialized, types that require
+`xsd:any` wildcards, and types affected by unsupported `xsd:group` references are skipped
+with a `validation-skipped` warning instead of being reported as invalid. The report
+records a `validation` section with per-root statuses (`valid`, `invalid`, `skipped`, or
+`error`) and the validator issues. Validation is a self-check, not a replacement for full
+conformance testing or Schematron validation.
 
 ## Generated model
 
@@ -454,6 +522,7 @@ diagnostics counts and individual items
 config      effective configuration
 roots       selected root elements and generated classes
 files       generated files and their kinds
+validation  per-root XML validation results (only when validation is enabled)
 ```
 
 ### Supported model mapping
@@ -506,8 +575,9 @@ Inspect the report's `diagnostics.items` for the complete list and source locati
 diagnostic list is not exhaustive: silently ignored constructs such as `xsd:any` and
 `xsd:anyAttribute` do not currently emit a warning.
 
-The generator does not validate generated XML against the source XSD and does not execute
-Schematron rules. Validate both separately when conformance matters.
+The optional XML validation described above checks generated samples against the source
+XSD, so it can surface limitations in the runtime serializer itself. The generator does
+not execute Schematron rules; validate those separately when conformance matters.
 
 ## Demo example
 

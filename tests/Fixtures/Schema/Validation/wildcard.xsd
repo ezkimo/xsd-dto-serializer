@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="urn:test:wildcardsample"
+            targetNamespace="urn:test:wildcardsample"
+            elementFormDefault="qualified">
+
+    <xsd:complexType name="WildcardType">
+        <xsd:sequence>
+            <xsd:any minOccurs="1" maxOccurs="unbounded" processContents="lax"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:element name="wildcard" type="tns:WildcardType"/>
+</xsd:schema>

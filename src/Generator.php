@@ -15,6 +15,7 @@ use MMNewmedia\XsdDtoSerializer\SchemaModel\SchemaModelBuilder;
 use MMNewmedia\XsdDtoSerializer\Pass\ReachabilityPass;
 use MMNewmedia\XsdDtoSerializer\Report\ReportBuilder;
 use MMNewmedia\XsdDtoSerializer\Schema\SchemaSetLoader;
+use MMNewmedia\XsdDtoSerializer\Validation\GenerationValidation;
 use MMNewmedia\XsdDtoSerializer\Writer\FileWriter;
 use Throwable;
 
@@ -63,6 +64,18 @@ final class Generator
                 $written = (new FileWriter($this->config->outputDir))->write($files);
             }
 
+            $validation = null;
+
+            if ($this->config->validate && !$diagnostics->hasErrors() && $written !== []) {
+                $validation = (new GenerationValidation(
+                    $this->config,
+                    $set,
+                    $model,
+                    $context,
+                    $diagnostics,
+                ))->run();
+            }
+
             $reportBuilder = new ReportBuilder(
                 $this->config,
                 $set,
@@ -71,7 +84,7 @@ final class Generator
                 $context,
                 $diagnostics,
             );
-            $report = $reportBuilder->build($files, $written);
+            $report = $reportBuilder->build($files, $written, $validation);
             $reportPath = $reportBuilder->write($report);
 
             $this->printSummary($report, $reportPath);
@@ -138,6 +151,20 @@ final class Generator
             $counts['warning'],
             $counts['info'],
         );
+
+        if (isset($report['validation'])) {
+            /** @var array{checked: int, valid: int, invalid: int, skipped: int, errors: int} $validation */
+            $validation = $report['validation'];
+
+            printf(
+                "Validation: %d checked, %d valid, %d invalid, %d error(s), %d skipped.\n",
+                $validation['checked'],
+                $validation['valid'],
+                $validation['invalid'],
+                $validation['errors'],
+                $validation['skipped'],
+            );
+        }
 
         if ($reportPath !== null) {
             printf("Report: %s\n", $reportPath);

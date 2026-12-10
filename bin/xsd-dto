@@ -5,13 +5,34 @@ declare(strict_types=1);
 
 use MMNewmedia\XsdDtoSerializer\Cli\GenerateCommand;
 
-$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+$autoloadCandidates = [];
 
-if (!is_file($autoload)) {
+/** @psalm-suppress MixedAssignment Composer sets this global in its generated bin proxy. */
+$composerAutoloadPath = $GLOBALS['_composer_autoload_path'] ?? null;
+if (is_string($composerAutoloadPath) && $composerAutoloadPath !== '') {
+    $autoloadCandidates[] = $composerAutoloadPath;
+}
+
+// Standalone/package-development checkout.
+$autoloadCandidates[] = dirname(__DIR__) . '/vendor/autoload.php';
+
+// Direct execution of the package bin from a consumer install (vendor/<vendor>/<package>/bin/xsd-dto).
+$autoloadCandidates[] = dirname(__DIR__, 3) . '/autoload.php';
+
+$autoload = null;
+foreach ($autoloadCandidates as $candidate) {
+    if (is_file($candidate)) {
+        $autoload = $candidate;
+        break;
+    }
+}
+
+if ($autoload === null) {
     fwrite(STDERR, "vendor/autoload.php not found. Run `composer install` first.\n");
     exit(2);
 }
 
+/** @psalm-suppress UnresolvableInclude Resolved from known Composer autoload locations. */
 require $autoload;
 
 exit((new GenerateCommand())->run($_SERVER['argv'] ?? []));

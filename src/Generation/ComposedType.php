@@ -14,6 +14,8 @@ final class ComposedType
      * @param list<ComposedProperty> $allProperties
      * @param list<ComposedAttribute> $ownAttributes
      * @param list<ComposedAttribute> $allAttributes
+     * @param list<ExcludedMember> $omittedMembers
+     * @param list<ExcludedMember> $fallbackMembers
      */
     public function __construct(
         public readonly TypeDefinition $definition,
@@ -27,6 +29,8 @@ final class ComposedType
         public readonly bool $simple = false,
         public readonly bool $extended = false,
         public readonly ?QName $xsiType = null,
+        public readonly array $omittedMembers = [],
+        public readonly array $fallbackMembers = [],
     ) {
     }
 

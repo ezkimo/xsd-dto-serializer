@@ -6,6 +6,7 @@ namespace MMNewmedia\XsdDtoSerializer\Cli;
 
 use MMNewmedia\XsdDtoSerializer\Config\ConfigException;
 use MMNewmedia\XsdDtoSerializer\Config\ConfigLoader;
+use MMNewmedia\XsdDtoSerializer\Generation\SkipExcludedRequiredDecision;
 use MMNewmedia\XsdDtoSerializer\Generator;
 
 final class GenerateCommand
@@ -129,7 +130,10 @@ final class GenerateCommand
             }
 
             $config = $loader->load($configPath, $overrides);
-            $generator = new Generator($config);
+            $decision = $config->skipExcludedRequired
+                ? new SkipExcludedRequiredDecision()
+                : new CliExcludedMemberDecision();
+            $generator = new Generator($config, $decision);
 
             return $generator->run();
         } catch (ConfigException $exception) {
@@ -157,5 +161,8 @@ final class GenerateCommand
         echo "      --validate         Validate sample XML against the source XSD\n";
         echo "      --no-validate      Disable XML validation (overrides config)\n";
         echo "      --source <pattern> XSD source pattern (can be repeated)\n";
+        echo "\n";
+        echo "Required elements referencing excludedNamespaces are asked interactively\n";
+        echo "unless skipExcludedRequired is true in the configuration.\n";
     }
 }

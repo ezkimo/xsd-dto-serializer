@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:tns="http://example.com/ns/excluded"
+            xmlns:d="urn:un:unece:uncefact:documentation:2"
+            targetNamespace="http://example.com/ns/excluded"
+            elementFormDefault="qualified">
+
+    <xsd:import namespace="urn:un:unece:uncefact:documentation:2" schemaLocation="docs.xsd"/>
+
+    <xsd:complexType name="ExtendedDocumentationType">
+        <xsd:complexContent>
+            <xsd:extension base="d:DocumentationType">
+                <xsd:sequence>
+                    <xsd:element name="Extra" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+                </xsd:sequence>
+            </xsd:extension>
+        </xsd:complexContent>
+    </xsd:complexType>
+
+    <xsd:complexType name="InvoiceType">
+        <xsd:annotation>
+            <xsd:documentation>Rechnung.</xsd:documentation>
+        </xsd:annotation>
+        <xsd:sequence>
+            <xsd:element name="Id" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+            <xsd:element name="Label" type="d:DocumentationType" minOccurs="1" maxOccurs="1"/>
+            <xsd:element ref="d:Description" minOccurs="1" maxOccurs="1"/>
+            <xsd:element ref="d:Note" minOccurs="0" maxOccurs="1"/>
+            <xsd:element name="Extended" type="tns:ExtendedDocumentationType" minOccurs="0" maxOccurs="1"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:element name="invoice" type="tns:InvoiceType"/>
+
+</xsd:schema>

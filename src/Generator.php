@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace MMNewmedia\XsdDtoSerializer;
 
+use MMNewmedia\XsdDtoSerializer\Cli\CliExcludedMemberDecision;
 use MMNewmedia\XsdDtoSerializer\Config\GenerationConfig;
 use MMNewmedia\XsdDtoSerializer\Diagnostics\Diagnostic;
 use MMNewmedia\XsdDtoSerializer\Diagnostics\DiagnosticBag;
 use MMNewmedia\XsdDtoSerializer\Diagnostics\Severity;
 use MMNewmedia\XsdDtoSerializer\Emit\Emitter;
+use MMNewmedia\XsdDtoSerializer\Generation\ExcludedMemberDecision;
 use MMNewmedia\XsdDtoSerializer\Generation\GenerationContext;
 use MMNewmedia\XsdDtoSerializer\Generation\ModelComposer;
+use MMNewmedia\XsdDtoSerializer\Generation\SkipExcludedRequiredDecision;
 use MMNewmedia\XsdDtoSerializer\SchemaModel\SchemaModelBuilder;
 use MMNewmedia\XsdDtoSerializer\Pass\ReachabilityPass;
 use MMNewmedia\XsdDtoSerializer\Report\ReportBuilder;
@@ -21,8 +24,10 @@ use Throwable;
 
 final class Generator
 {
-    public function __construct(private readonly GenerationConfig $config)
-    {
+    public function __construct(
+        private readonly GenerationConfig $config,
+        private readonly ?ExcludedMemberDecision $decision = null,
+    ) {
     }
 
     public function run(): int
@@ -43,12 +48,17 @@ final class Generator
                 $reachability->types,
                 $reachability->roots,
             );
+            $decision = $this->decision ?? ($this->config->skipExcludedRequired
+                ? new SkipExcludedRequiredDecision()
+                : new CliExcludedMemberDecision());
+
             $model = (new ModelComposer(
                 $set,
                 $reachability,
                 $context,
                 $this->config,
                 $diagnostics,
+                $decision,
             ))->compose();
 
             $files = (new Emitter(

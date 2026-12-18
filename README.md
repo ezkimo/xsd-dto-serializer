@@ -231,6 +231,8 @@ A configuration file may return either an array or a `GenerationConfig` instance
 | `namespaceUriBase` | `string` | `''` | Optional URI prefix used to derive namespace cases and folders from the URI suffix. When empty, the URI path or URN suffix is used. |
 | `schemaSetName` | `string` | `XSD schema set` | Label stored in the report. |
 | `validate` | `bool` | `false` | Enable generate-time XML validation of generated root DTOs against the source XSD. |
+| `excludedNamespaces` | `list<string>` | `[]` | Namespace URIs whose global elements and types are not generated. `http://www.w3.org/2001/XMLSchema` is always excluded implicitly. |
+| `skipExcludedRequired` | `bool` | `false` | Skip required elements that reference excluded namespaces without asking. When `false`, the CLI asks once per property; non-interactive runs fail instead. |
 
 The defaults deliberately contain no schema-set or vendor assumptions. Configure
 `namespaceUriBase`, `prefixMap`, `folderMap` and `stripTypePrefixes` for the schema set you
@@ -250,6 +252,54 @@ folder layout is not desired.
 of the namespace enum case. Keep cases unique after that point. For hierarchical namespaces,
 prefer cases without underscores (`SALESORDER`) over `SALES_ORDER` when another namespace
 could also end in `_ORDER`; otherwise two namespaces can collapse to the same XML prefix.
+
+### Excluded namespaces
+
+Some schema sets contain namespaces whose definitions are only needed for
+documentation or annotation purposes. Configure `excludedNamespaces` to keep them
+out of the generated model:
+
+```php
+return new GenerationConfig(
+    sources: [__DIR__ . '/schema/*.xsd'],
+    outputDir: __DIR__ . '/build/model',
+    excludedNamespaces: [
+        'urn:un:unece:uncefact:documentation:2',
+    ],
+    skipExcludedRequired: false,
+);
+```
+
+`http://www.w3.org/2001/XMLSchema` is always excluded implicitly. Global elements
+and types from excluded namespaces do not become DTOs, do not appear in the
+namespace enum, and are not added to the manifest. Optional elements that
+reference an excluded type are skipped and listed in the generated class PHPDoc.
+
+Required elements (`minOccurs="1"`) are handled by `skipExcludedRequired`:
+
+- `true`: the element is skipped without a prompt.
+- `false` (default): the CLI asks once per property whether it should be
+  implemented as `xsd:string` / PHP `string`. The excluded type itself is still
+  not generated. Answering `no` omits the property and lists it in the PHPDoc;
+  answering `yes` lists it in a separate `Als xsd:string implementierte Elemente`
+  paragraph. When the CLI is not interactive, generation fails with a clear
+  error; set `skipExcludedRequired: true` for unattended builds.
+
+Example PHPDoc for omitted elements:
+
+```php
+/**
+ * Rechnung.
+ *
+ * Nicht implementierte Elemente (ausgeschlossene Namespaces):
+ * {urn:un:unece:uncefact:documentation:2}Label,
+ * {urn:un:unece:uncefact:documentation:2}Description
+ */
+```
+
+Roots containing omitted elements or `xsd:string` fallbacks are skipped by
+generate-time XML validation, because the generated DTO is intentionally no
+longer a strict representation of the source schema.
 
 ### Abstract types
 

@@ -46,6 +46,7 @@ final class ModelComposer
         private readonly GenerationContext $context,
         private readonly GenerationConfig $config,
         private readonly DiagnosticBag $diagnostics,
+        private readonly ExcludedMemberDecision $decision,
     ) {
     }
 
@@ -72,7 +73,7 @@ final class ModelComposer
             }
 
             foreach ([$type->extensionBase, $type->restrictionBase] as $base) {
-                if ($base !== null && !$base->isBuiltin()) {
+                if ($base !== null && !$base->isBuiltin() && !$this->config->isExcluded($base)) {
                     $this->extendedKeys[$base->key()] = true;
                 }
             }
@@ -83,7 +84,7 @@ final class ModelComposer
 
             if ($anonymous === null) {
                 // A typed root wrapper extends the complex type; it must not be final.
-                if ($root->type !== null && !$root->type->isBuiltin()) {
+                if ($root->type !== null && !$root->type->isBuiltin() && !$this->config->isExcluded($root->type)) {
                     $this->extendedKeys[$root->type->key()] = true;
                 }
 
@@ -91,7 +92,7 @@ final class ModelComposer
             }
 
             foreach ([$anonymous->extensionBase, $anonymous->restrictionBase] as $base) {
-                if ($base !== null && !$base->isBuiltin()) {
+                if ($base !== null && !$base->isBuiltin() && !$this->config->isExcluded($base)) {
                     $this->extendedKeys[$base->key()] = true;
                 }
             }
@@ -126,6 +127,10 @@ final class ModelComposer
         }
 
         /** @var ComplexTypeDefinition $definition */
+        $omittedMembers = [];
+        $fallbackMembers = [];
+        $ownerClass = $this->context->classFor($definition) ?? (string) $definition->name;
+
         if ($definition->simpleContent) {
             $usedNames = [];
             $baseAttributes = $this->simpleContentBaseAttributes($definition);
@@ -149,6 +154,8 @@ final class ModelComposer
                 ownAttributes: $allAttributes,
                 allAttributes: $allAttributes,
                 simple: true,
+                omittedMembers: $omittedMembers,
+                fallbackMembers: $fallbackMembers,
             );
             $this->types[$definition->key()] = $composed;
             unset($this->inProgress[$definition->key()]);
@@ -161,9 +168,15 @@ final class ModelComposer
 
         if ($definition->extensionBase !== null) {
             $base = $this->set->type($definition->extensionBase);
+            $excludedBase = !$definition->extensionBase->isBuiltin()
+                && $this->config->isExcluded($definition->extensionBase);
+
+            if ($base !== null && $excludedBase) {
+                $base = null;
+            }
 
             if ($base === null) {
-                if (!$definition->extensionBase->isBuiltin()) {
+                if (!$definition->extensionBase->isBuiltin() && !$excludedBase) {
                     $this->diagnostics->warning(
                         'unresolved-extension-base',
                         sprintf('Base type "%s" of "%s" was not found; the class is generated without a parent.', (string) $definition->extensionBase, (string) $definition->name),
@@ -209,7 +222,11 @@ final class ModelComposer
             $definition->elements,
             $definition->name->namespace,
             $definition->key(),
+            $ownerClass,
+            $definition->sourceFile,
             count($inheritedProperties) + 1,
+            $omittedMembers,
+            $fallbackMembers,
             $usedNames,
         );
         $ownAttributes = $this->buildAttributes($definition->attributes, $definition->key(), $usedNames);
@@ -228,6 +245,8 @@ final class ModelComposer
             abstract: $abstract,
             extended: isset($this->extendedKeys[$definition->key()]),
             xsiType: $this->xsiTypeFor($definition, $definition->abstract && !$abstract),
+            omittedMembers: $omittedMembers,
+            fallbackMembers: $fallbackMembers,
         );
 
         $this->types[$definition->key()] = $composed;
@@ -252,6 +271,14 @@ final class ModelComposer
             if ($root->anonymousType->extensionBase !== null) {
                 $base = $this->set->type($root->anonymousType->extensionBase);
 
+                if (
+                    $base !== null
+                    && !$root->anonymousType->extensionBase->isBuiltin()
+                    && $this->config->isExcluded($root->anonymousType->extensionBase)
+                ) {
+                    $base = null;
+                }
+
                 if ($base instanceof ComplexTypeDefinition && !$base->simpleContent) {
                     $parent = $this->composeType($base);
                 }
@@ -259,6 +286,8 @@ final class ModelComposer
 
             $inheritedProperties = $parent?->allProperties ?? [];
             $inheritedAttributes = $parent?->allAttributes ?? [];
+            $omittedMembers = [];
+            $fallbackMembers = [];
             $usedNames = [];
 
             foreach ($inheritedProperties as $property) {
@@ -273,7 +302,11 @@ final class ModelComposer
                 $root->anonymousType->elements,
                 $root->name->namespace,
                 $root->anonymousType->key(),
+                $classFqcn,
+                $root->sourceFile,
                 count($inheritedProperties) + 1,
+                $omittedMembers,
+                $fallbackMembers,
                 $usedNames,
             );
             $ownAttributes = $this->buildAttributes(
@@ -294,6 +327,8 @@ final class ModelComposer
                 allProperties: [...$inheritedProperties, ...$ownProperties],
                 ownAttributes: $ownAttributes,
                 allAttributes: $allAttributes,
+                omittedMembers: $omittedMembers,
+                fallbackMembers: $fallbackMembers,
             );
 
             $this->roots[$root->key()] = $composed;
@@ -302,6 +337,10 @@ final class ModelComposer
         }
 
         $type = $root->type !== null ? $this->set->type($root->type) : null;
+
+        if ($type !== null && $root->type !== null && $this->config->isExcluded($root->type)) {
+            $type = null;
+        }
 
         if ($type === null) {
             $composed = new ComposedRoot(
@@ -354,6 +393,8 @@ final class ModelComposer
             parent: $parent,
             allProperties: $parent->allProperties,
             allAttributes: $parent->allAttributes,
+            omittedMembers: $parent->omittedMembers,
+            fallbackMembers: $parent->fallbackMembers,
         );
 
         $this->roots[$root->key()] = $composed;
@@ -363,6 +404,8 @@ final class ModelComposer
 
     /**
      * @param list<ElementDefinition> $elements
+     * @param list<ExcludedMember> $omittedMembers
+     * @param list<ExcludedMember> $fallbackMembers
      * @param array<string, true> $usedNames
      * @return list<ComposedProperty>
      */
@@ -370,17 +413,100 @@ final class ModelComposer
         array $elements,
         string $namespaceUri,
         string $declaringTypeKey,
+        string $ownerClass,
+        string $sourceFile,
         int $startPosition,
+        array &$omittedMembers,
+        array &$fallbackMembers,
         array $usedNames = [],
     ): array {
         $properties = [];
         $position = $startPosition;
 
         foreach ($elements as $element) {
-            $phpType = null;
-            $builtinType = $element->builtinType;
+            $name = $this->context->names()->propertyName($element->name);
 
-            if ($builtinType === null && $element->type !== null) {
+            if ($name === 'this') {
+                $name = 'thisValue';
+            }
+
+            $base = $name;
+            $suffix = 2;
+
+            while (isset($usedNames[$name])) {
+                $name = $base . $suffix;
+                $suffix++;
+            }
+
+            $usedNames[$name] = true;
+
+            $elementNamespace = $element->namespaceUri ?? $namespaceUri;
+            $excludedNamespace = null;
+
+            if ($this->config->isNamespaceExcluded($elementNamespace)) {
+                $excludedNamespace = $elementNamespace;
+            }
+
+            if (
+                $element->type !== null
+                && !$element->type->isBuiltin()
+                && $this->config->isExcluded($element->type)
+            ) {
+                $excludedNamespace = $element->type->namespace;
+            }
+
+            $implementAsString = false;
+
+            if ($excludedNamespace !== null) {
+                $member = new ExcludedMember(
+                    ownerClass: $ownerClass,
+                    propertyName: $name,
+                    name: new QName($excludedNamespace, $element->name),
+                    type: $element->type,
+                    excludedNamespace: $excludedNamespace,
+                    sourceFile: $sourceFile,
+                    minOccurs: $element->minOccurs,
+                );
+
+                $implementAsString = $element->hasRequiredOccurrence()
+                    && !$this->config->skipExcludedRequired
+                    && $this->decision->shouldImplementAsString($member);
+
+                if ($implementAsString) {
+                    $fallbackMembers[] = $member;
+                    $this->diagnostics->info(
+                        'excluded-namespace-member',
+                        sprintf(
+                            'Element "%s" in "%s" is implemented as xsd:string because namespace "%s" is excluded.',
+                            $member->label(),
+                            $ownerClass,
+                            $excludedNamespace,
+                        ),
+                        $sourceFile,
+                        $member->label(),
+                    );
+                } else {
+                    $omittedMembers[] = $member;
+                    $this->diagnostics->info(
+                        'excluded-namespace-member',
+                        sprintf(
+                            'Element "%s" in "%s" was omitted because namespace "%s" is excluded.',
+                            $member->label(),
+                            $ownerClass,
+                            $excludedNamespace,
+                        ),
+                        $sourceFile,
+                        $member->label(),
+                    );
+
+                    continue;
+                }
+            }
+
+            $phpType = null;
+            $builtinType = $implementAsString ? 'xsd:string' : $element->builtinType;
+
+            if (!$implementAsString && $builtinType === null && $element->type !== null) {
                 if ($element->type->isBuiltin()) {
                     $builtinType = 'xsd:' . $element->type->localName;
                 } else {
@@ -418,21 +544,14 @@ final class ModelComposer
                 $phpType = $this->mapBuiltinType($builtinType);
             }
 
-            $name = $this->context->names()->propertyName($element->name);
+            // An excluded namespace has no generated enum case. For string
+            // fallbacks of elements declared in such a namespace, keep the
+            // declaring namespace in the emitted attribute so the generated
+            // attribute argument remains a valid enum case.
+            $propertyNamespace = $this->config->isNamespaceExcluded($elementNamespace)
+                ? $namespaceUri
+                : $elementNamespace;
 
-            if ($name === 'this') {
-                $name = 'thisValue';
-            }
-
-            $base = $name;
-            $suffix = 2;
-
-            while (isset($usedNames[$name])) {
-                $name = $base . $suffix;
-                $suffix++;
-            }
-
-            $usedNames[$name] = true;
             $collection = $element->isCollection();
 
             if ($collection && $builtinType !== null) {
@@ -448,7 +567,7 @@ final class ModelComposer
                 element: $element,
                 name: $name,
                 position: $position,
-                namespaceUri: $element->namespaceUri ?? $namespaceUri,
+                namespaceUri: $propertyNamespace,
                 phpType: $phpType,
                 builtinType: $builtinType,
                 collection: $collection,
@@ -477,7 +596,7 @@ final class ModelComposer
     {
         $base = $definition->extensionBase ?? $definition->restrictionBase;
 
-        if ($base === null || $base->isBuiltin()) {
+        if ($base === null || $base->isBuiltin() || $this->config->isExcluded($base)) {
             return [];
         }
 
@@ -664,7 +783,7 @@ final class ModelComposer
         $visited = [$definition->key() => true];
         $base = $definition->extensionBase ?? $definition->restrictionBase;
 
-        while ($base !== null && !$base->isBuiltin() && !isset($visited[$base->key()])) {
+        while ($base !== null && !$base->isBuiltin() && !$this->config->isExcluded($base) && !isset($visited[$base->key()])) {
             $visited[$base->key()] = true;
             $type = $this->set->type($base);
 

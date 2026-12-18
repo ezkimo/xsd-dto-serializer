@@ -103,7 +103,11 @@ final class ComplexClassEmitter
             'attrGroups' => $attrGroups,
         ]);
 
-        $doc = $attributes->nodes()->docComment($composed->definition->documentation);
+        $doc = $attributes->nodes()->docComment(ExcludedDocumentation::append(
+            $composed->definition->documentation,
+            $composed->omittedMembers,
+            $composed->fallbackMembers,
+        ));
 
         if ($doc !== null) {
             $class->setDocComment($doc);
@@ -160,7 +164,11 @@ final class ComplexClassEmitter
         ]);
 
         $docText = $root->element->documentation ?? $root->anonymousType?->documentation;
-        $doc = $attributes->nodes()->docComment($docText);
+        $doc = $attributes->nodes()->docComment(ExcludedDocumentation::append(
+            $docText,
+            $root->omittedMembers,
+            $root->fallbackMembers,
+        ));
 
         if ($doc !== null) {
             $class->setDocComment($doc);

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            xmlns:d="urn:un:unece:uncefact:documentation:2"
+            targetNamespace="urn:un:unece:uncefact:documentation:2"
+            elementFormDefault="qualified">
+
+    <xsd:complexType name="DocumentationType">
+        <xsd:sequence>
+            <xsd:element name="Text" type="xsd:string"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:element name="Name" type="d:DocumentationType"/>
+    <xsd:element name="Description" type="d:DocumentationType"/>
+    <xsd:element name="Note" type="d:DocumentationType"/>
+
+</xsd:schema>

@@ -14,6 +14,8 @@ final class ComposedRoot
      * @param list<ComposedProperty> $allProperties
      * @param list<ComposedAttribute> $ownAttributes
      * @param list<ComposedAttribute> $allAttributes
+     * @param list<ExcludedMember> $omittedMembers
+     * @param list<ExcludedMember> $fallbackMembers
      */
     public function __construct(
         public readonly GlobalElement $element,
@@ -27,6 +29,8 @@ final class ComposedRoot
         public readonly array $ownAttributes = [],
         public readonly array $allAttributes = [],
         public readonly bool $valueable = false,
+        public readonly array $omittedMembers = [],
+        public readonly array $fallbackMembers = [],
     ) {
     }
 

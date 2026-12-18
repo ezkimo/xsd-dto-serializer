@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MMNewmedia\XsdDtoSerializer\Config;
 
+use MMNewmedia\XsdDtoSerializer\Schema\QName;
+
 /**
  * Immutable generator configuration.
  *
@@ -20,6 +22,7 @@ final readonly class GenerationConfig
      * @param array<string, string> $prefixMap namespace URI => enum case name
      * @param array<string, string> $folderMap namespace URI => relative folder
      * @param list<string> $stripTypePrefixes
+     * @param list<string> $excludedNamespaces namespace URIs whose definitions are not generated
      */
     public function __construct(
         public array $sources,
@@ -39,6 +42,8 @@ final readonly class GenerationConfig
         public string $namespaceUriBase = '',
         public string $schemaSetName = 'XSD schema set',
         public bool $validate = false,
+        public array $excludedNamespaces = [],
+        public bool $skipExcludedRequired = false,
     ) {
     }
 
@@ -67,6 +72,8 @@ final readonly class GenerationConfig
             namespaceUriBase: (string) ($data['namespaceUriBase'] ?? ''),
             schemaSetName: (string) ($data['schemaSetName'] ?? 'XSD schema set'),
             validate: (bool) ($data['validate'] ?? false),
+            excludedNamespaces: self::stringList($data['excludedNamespaces'] ?? []),
+            skipExcludedRequired: (bool) ($data['skipExcludedRequired'] ?? false),
         );
     }
 
@@ -93,6 +100,8 @@ final readonly class GenerationConfig
             'namespaceUriBase' => $this->namespaceUriBase,
             'schemaSetName' => $this->schemaSetName,
             'validate' => $this->validate,
+            'excludedNamespaces' => $this->excludedNamespaces,
+            'skipExcludedRequired' => $this->skipExcludedRequired,
         ];
     }
 
@@ -107,6 +116,17 @@ final readonly class GenerationConfig
         );
 
         return self::fromArray(array_replace($this->toArray(), $overrides));
+    }
+
+    public function isNamespaceExcluded(string $namespace): bool
+    {
+        return $namespace === QName::XSD_NAMESPACE
+            || in_array($namespace, $this->excludedNamespaces, true);
+    }
+
+    public function isExcluded(QName $name): bool
+    {
+        return $this->isNamespaceExcluded($name->namespace);
     }
 
     /**
@@ -143,6 +163,13 @@ final readonly class GenerationConfig
 
         if (!in_array($this->abstractTypes, ['materialize-when-used', 'materialize-all', 'preserve'], true)) {
             $errors[] = 'abstractTypes must be one of: materialize-when-used, materialize-all, preserve.';
+        }
+
+        foreach ($this->excludedNamespaces as $namespace) {
+            if (trim($namespace) === '') {
+                $errors[] = 'excludedNamespaces must not contain empty namespace URIs.';
+                break;
+            }
         }
 
         foreach ($this->prefixMap as $uri => $case) {

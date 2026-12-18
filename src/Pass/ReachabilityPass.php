@@ -74,7 +74,7 @@ final class ReachabilityPass
         $roots = array_values($this->set->elements);
 
         if ($this->config->roots === '*') {
-            return $roots;
+            return $this->withoutExcludedRoots($roots);
         }
 
         $selected = [];
@@ -94,12 +94,42 @@ final class ReachabilityPass
             );
         }
 
-        return $selected;
+        return $this->withoutExcludedRoots($selected);
+    }
+
+    /**
+     * @param list<GlobalElement> $roots
+     * @return list<GlobalElement>
+     */
+    private function withoutExcludedRoots(array $roots): array
+    {
+        $result = [];
+
+        foreach ($roots as $root) {
+            if (!$this->config->isExcluded($root->name)) {
+                $result[] = $root;
+
+                continue;
+            }
+
+            $this->diagnostics->info(
+                'excluded-namespace-root',
+                sprintf(
+                    'Global element "%s" was skipped because namespace "%s" is excluded.',
+                    (string) $root->name,
+                    $root->name->namespace,
+                ),
+                $root->sourceFile,
+                $root->key(),
+            );
+        }
+
+        return $result;
     }
 
     private function markType(QName $name, ReachabilityResult $result, bool $asElementType): void
     {
-        if ($name->isBuiltin()) {
+        if ($name->isBuiltin() || $this->config->isExcluded($name)) {
             return;
         }
 
@@ -212,6 +242,7 @@ final class ReachabilityPass
                 || $candidate->abstract
                 || $candidate->anonymous
                 || $candidate->key() === $abstract->key()
+                || $this->config->isExcluded($candidate->name)
             ) {
                 continue;
             }

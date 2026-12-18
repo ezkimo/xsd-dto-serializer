@@ -204,7 +204,11 @@ final class ValueableClassEmitter
             'attrGroups' => $attrGroups,
         ]);
 
-        $doc = $attributes->nodes()->docComment($type->documentation);
+        $doc = $attributes->nodes()->docComment(ExcludedDocumentation::append(
+            $type->documentation,
+            $composed->omittedMembers,
+            $composed->fallbackMembers,
+        ));
 
         if ($doc !== null) {
             $class->setDocComment($doc);
@@ -240,7 +244,11 @@ final class ValueableClassEmitter
             ]);
         }
 
-        $doc = $attributes->nodes()->docComment($root->element->documentation);
+        $doc = $attributes->nodes()->docComment(ExcludedDocumentation::append(
+            $root->element->documentation,
+            $root->omittedMembers,
+            $root->fallbackMembers,
+        ));
 
         if ($doc !== null) {
             $class->setDocComment($doc);

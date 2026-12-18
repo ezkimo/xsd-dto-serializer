@@ -81,6 +81,10 @@ final class GenerationValidation
             return $this->skip($root, 'the global element is abstract');
         }
 
+        if ($root->omittedMembers !== [] || $root->fallbackMembers !== []) {
+            return $this->skip($root, 'excluded namespace members were omitted or implemented as xsd:string');
+        }
+
         if ($root->valueable) {
             return $this->skip($root, 'simple and simple-content root elements are not supported by the runtime serializer');
         }
